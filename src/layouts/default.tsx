@@ -1,6 +1,6 @@
 import { useState } from "react";
-import Header from "@/components/header";
-import Sidebar from "@/components/sidebar";
+import Header from "@/components/Header";
+import Sidebar from "@/components/Siderbar";
 import { Outlet } from "react-router-dom";
 
 const sidebarItems = [

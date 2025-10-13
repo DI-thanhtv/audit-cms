@@ -13,7 +13,9 @@ export default function TableRoot({
     <div
       className={`bg-white rounded-lg border border-gray-200 overflow-hidden ${className}`}
     >
-      {children}
+      <div className="overflow-x-auto">
+        <table className="w-full">{children}</table>
+      </div>
     </div>
   );
 }

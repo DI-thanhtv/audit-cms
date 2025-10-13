@@ -13,9 +13,12 @@ export default function TablePagination({
   onChange,
   className = "",
 }: TablePaginationProps) {
-  const totalPages = Math.ceil(total / pageSize);
-  const startItem = (current - 1) * pageSize + 1;
-  const endItem = Math.min(current * pageSize, total);
+  console.log("🚀 ~ TablePagination ~ pageSize:", pageSize);
+
+  const safePageSize = pageSize || 1;
+  const totalPages = Math.ceil(total / safePageSize);
+  const startItem = total === 0 ? 0 : (current - 1) * safePageSize + 1;
+  const endItem = Math.min(current * safePageSize, total);
 
   const getPageNumbers = () => {
     const pages = [];
@@ -58,7 +61,7 @@ export default function TablePagination({
         <button
           type="button"
           onClick={() => {
-            onChange(current - 1, pageSize);
+            onChange(current - 1, safePageSize);
           }}
           disabled={current === 1}
           className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -73,7 +76,7 @@ export default function TablePagination({
               type="button"
               onClick={() => {
                 if (typeof page === "number") {
-                  onChange(page, pageSize);
+                  onChange(page, safePageSize);
                 }
               }}
               disabled={page === "..."}
@@ -95,7 +98,7 @@ export default function TablePagination({
         <button
           type="button"
           onClick={() => {
-            onChange(current + 1, pageSize);
+            onChange(current + 1, safePageSize);
           }}
           disabled={current === totalPages}
           className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"

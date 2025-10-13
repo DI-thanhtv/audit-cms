@@ -1,7 +1,19 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "@/hooks/useSearchParams";
-import { Input, Select, DatePicker } from "@/components/Filter";
-import DataTable from "@/components/DataTable";
+import Input from "@/components/Input";
+import Select from "@/components/Select";
+import DatePicker from "@/components/DatePicker";
+import {
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableLoading,
+  TablePagination,
+  TableRoot,
+  TableRow,
+} from "@/components/Table";
 
 interface ConversationData {
   id: number;
@@ -12,48 +24,54 @@ interface ConversationData {
   status: string;
 }
 
-const mockData: ConversationData[] = [
-  {
-    id: 1,
-    staff: "Nguyễn Văn A",
-    conversationName: "Báo cáo A",
-    date: "08/10/2025",
-    rating: "Tốt",
-    status: "Đã duyệt",
-  },
-  {
-    id: 2,
-    staff: "Nguyễn Văn A",
-    conversationName: "Báo cáo B",
-    date: "08/10/2025",
-    rating: "Không tốt",
-    status: "Chưa duyệt",
-  },
-  {
-    id: 3,
-    staff: "Nguyễn Văn B",
-    conversationName: "Báo cáo B",
-    date: "08/10/2025",
-    rating: "Không tốt",
-    status: "Đã duyệt",
-  },
-  {
-    id: 4,
-    staff: "Trần Thị C",
-    conversationName: "Báo cáo C",
-    date: "07/10/2025",
-    rating: "Tốt",
-    status: "Chưa duyệt",
-  },
-  {
-    id: 5,
-    staff: "Lê Văn D",
-    conversationName: "Báo cáo D",
-    date: "06/10/2025",
-    rating: "Trung bình",
-    status: "Đã duyệt",
-  },
-];
+const mockData: {
+  data: ConversationData[];
+  pagination: { current: number; pageSize: number; total: number };
+} = {
+  data: [
+    {
+      id: 1,
+      staff: "Nguyễn Văn A",
+      conversationName: "Báo cáo A",
+      date: "08/10/2025",
+      rating: "Tốt",
+      status: "Đã duyệt",
+    },
+    {
+      id: 2,
+      staff: "Nguyễn Văn A",
+      conversationName: "Báo cáo B",
+      date: "08/10/2025",
+      rating: "Không tốt",
+      status: "Chưa duyệt",
+    },
+    {
+      id: 3,
+      staff: "Nguyễn Văn B",
+      conversationName: "Báo cáo B",
+      date: "08/10/2025",
+      rating: "Không tốt",
+      status: "Đã duyệt",
+    },
+    {
+      id: 4,
+      staff: "Trần Thị C",
+      conversationName: "Báo cáo C",
+      date: "07/10/2025",
+      rating: "Tốt",
+      status: "Chưa duyệt",
+    },
+    {
+      id: 5,
+      staff: "Lê Văn D",
+      conversationName: "Báo cáo D",
+      date: "06/10/2025",
+      rating: "Trung bình",
+      status: "Đã duyệt",
+    },
+  ],
+  pagination: { current: 1, pageSize: 2, total: 5 },
+};
 
 const ratingOptions = [
   { value: "", label: "Tất cả đánh giá" },
@@ -68,25 +86,36 @@ const statusOptions = [
   { value: "Chưa duyệt", label: "Chưa duyệt" },
 ];
 
+const initialSearchParams = {
+  staffName: "",
+  rating: "",
+  approvalStatus: "",
+  fromDate: "",
+  toDate: "",
+};
+
 export default function Home() {
   const {
     filters,
     updateFilter,
+    updateFilters: _updateFilters,
     resetFilters,
     getFilterValue,
+    getSearchParams: _getSearchParams,
     isLoading,
     setIsLoading,
-  } = useSearchParams();
+  } = useSearchParams(initialSearchParams);
 
-  const [filteredData, setFilteredData] =
-    useState<ConversationData[]>(mockData);
+  const [filteredData, setFilteredData] = useState<{
+    data: ConversationData[];
+    pagination: { current: number; pageSize: number; total: number };
+  }>(mockData);
   console.log("🚀 ~ Home ~ filteredData:", filteredData);
 
-  // Filter data based on search params
   useEffect(() => {
     setIsLoading(true);
 
-    let filtered = [...mockData];
+    let filtered = [...mockData.data];
 
     if (filters.pageSize) {
       filtered = filtered.slice(
@@ -95,41 +124,57 @@ export default function Home() {
       );
     }
 
-    if (filters.staffName) {
-      filtered = filtered.filter((item) =>
-        item.staff.toLowerCase().includes(filters.staffName.toLowerCase()),
-      );
-    }
+    const { _page, _pageSize, ...searchParams } = filters;
 
-    if (filters.rating) {
-      filtered = filtered.filter((item) => item.rating === filters.rating);
-    }
+    Object.entries(searchParams).forEach(([key, value]) => {
+      if (value && value !== "") {
+        switch (key) {
+          case "staffName":
+            filtered = filtered.filter((item) =>
+              item.staff.toLowerCase().includes(String(value).toLowerCase()),
+            );
+            break;
+          case "rating":
+            filtered = filtered.filter((item) => item.rating === value);
+            break;
+          case "approvalStatus":
+            filtered = filtered.filter((item) => item.status === value);
+            break;
+          case "fromDate":
+            filtered = filtered.filter((item) => {
+              const itemDate = new Date(
+                item.date.split("/").reverse().join("-"),
+              );
+              const fromDate = new Date(String(value));
+              return itemDate >= fromDate;
+            });
+            break;
+          case "toDate":
+            filtered = filtered.filter((item) => {
+              const itemDate = new Date(
+                item.date.split("/").reverse().join("-"),
+              );
+              const toDate = new Date(String(value));
+              return itemDate <= toDate;
+            });
+            break;
 
-    if (filters.approvalStatus) {
-      filtered = filtered.filter(
-        (item) => item.status === filters.approvalStatus,
-      );
-    }
+          default:
+            break;
+        }
+      }
+    });
 
-    if (filters.fromDate) {
-      filtered = filtered.filter((item) => {
-        const itemDate = new Date(item.date.split("/").reverse().join("-"));
-        const fromDate = new Date(filters.fromDate);
-        return itemDate >= fromDate;
-      });
-    }
-
-    if (filters.toDate) {
-      filtered = filtered.filter((item) => {
-        const itemDate = new Date(item.date.split("/").reverse().join("-"));
-        const toDate = new Date(filters.toDate);
-        return itemDate <= toDate;
-      });
-    }
-
-    setFilteredData(filtered);
+    setFilteredData({
+      data: filtered,
+      pagination: {
+        current: filters.page,
+        pageSize: filters.pageSize,
+        total: filtered.length,
+      },
+    });
     setIsLoading(false);
-  }, [filters, setIsLoading]);
+  }, [filters]);
 
   const columns = [
     {
@@ -143,53 +188,54 @@ export default function Home() {
       key: "staff",
       title: "Cán bộ",
       dataIndex: "staff",
-      sortable: true,
     },
     {
       key: "conversationName",
       title: "Tên hội thoại",
       dataIndex: "conversationName",
-      sortable: true,
     },
     {
       key: "date",
       title: "Ngày",
       dataIndex: "date",
-      sortable: true,
     },
     {
       key: "rating",
       title: "Đánh giá từ cán bộ",
       dataIndex: "rating",
-      render: (value: string) => (
-        <span
-          className={`font-medium ${
-            value === "Tốt"
-              ? "text-green-600"
-              : value === "Không tốt"
-                ? "text-red-600"
-                : "text-yellow-600"
-          }`}
-        >
-          {value}
-        </span>
-      ),
+      render: (value: string | number) => {
+        return (
+          <span
+            className={`font-medium ${
+              value === "Tốt"
+                ? "text-green-600"
+                : value === "Không tốt"
+                  ? "text-red-600"
+                  : "text-yellow-600"
+            }`}
+          >
+            {value}
+          </span>
+        );
+      },
     },
     {
       key: "status",
       title: "Đã duyệt / Chưa duyệt",
       dataIndex: "status",
-      render: (value: string) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs font-medium ${
-            value === "Đã duyệt"
-              ? "bg-blue-100 text-blue-700"
-              : "bg-orange-100 text-orange-700"
-          }`}
-        >
-          {value}
-        </span>
-      ),
+      render: (value: string | number) => {
+        return (
+          <span
+            className={`px-2 py-1 rounded-full text-xs font-medium ${
+              value === "Đã duyệt"
+                ? "bg-blue-100 text-blue-700"
+                : "bg-orange-100 text-orange-700"
+            }`}
+          >
+            {value}
+          </span>
+        );
+      },
     },
   ];
 
@@ -226,7 +272,7 @@ export default function Home() {
             <Select
               label="Trạng thái duyệt"
               options={statusOptions}
-              value={getFilterValue("approvalStatus")}
+              value={getFilterValue("approvalStatus").toString()}
               onChange={(value) => {
                 updateFilter("approvalStatus", value);
               }}
@@ -234,7 +280,7 @@ export default function Home() {
 
             <DatePicker
               label="Từ ngày"
-              value={getFilterValue("fromDate")}
+              value={getFilterValue("fromDate").toString()}
               onChange={(value) => {
                 updateFilter("fromDate", value);
               }}
@@ -242,7 +288,7 @@ export default function Home() {
 
             <DatePicker
               label="Đến ngày"
-              value={getFilterValue("toDate")}
+              value={getFilterValue("toDate").toString()}
               onChange={(value) => {
                 updateFilter("toDate", value);
               }}
@@ -260,7 +306,6 @@ export default function Home() {
             <button
               type="button"
               onClick={() => {
-                // Trigger search
                 updateFilter("page", 1);
               }}
               className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -276,22 +321,61 @@ export default function Home() {
         <h2 className="text-2xl font-semibold text-gray-800 mb-4">
           Danh sách hội thoại
         </h2>
-        <DataTable
-          data={filteredData}
-          columns={columns}
-          loading={isLoading}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: mockData.length,
-            onChange: handlePaginationChange,
-          }}
-          rowKey="id"
-          onRow={(record) => ({
-            onClick: () => {
-              console.log("Row clicked:", record);
-            },
-          })}
+
+        {isLoading && <TableLoading />}
+
+        <TableRoot>
+          <TableHeader>
+            <TableHeaderRow>
+              {columns.map((column) => (
+                <TableHeaderCell
+                  key={column.key}
+                  align={column.align}
+                  width={column.width}
+                >
+                  {column.title}
+                </TableHeaderCell>
+              ))}
+            </TableHeaderRow>
+          </TableHeader>
+
+          <TableBody>
+            {filteredData.data.map((record) => {
+              const onRowClick = (rcd: ConversationData) => {
+                console.log("Row clicked:", rcd);
+              };
+
+              return (
+                <TableRow
+                  key={record.id}
+                  onClick={() => {
+                    onRowClick(record);
+                  }}
+                  //onDoubleClick={rowProps.onDoubleClick}
+                >
+                  {columns.map((column) => {
+                    const value = (
+                      record as unknown as Record<string, string | number>
+                    )[column.dataIndex];
+                    const cellContent = column.render?.(value) ?? String(value);
+
+                    return (
+                      <TableCell key={column.key} align={column.align}>
+                        {cellContent}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </TableRoot>
+
+        <TablePagination
+          current={filteredData.pagination.current}
+          pageSize={filteredData.pagination.pageSize}
+          total={filteredData.pagination.total}
+          onChange={handlePaginationChange}
         />
       </section>
     </div>

@@ -1,58 +1,54 @@
 import { useState, useEffect, useCallback } from "react";
 
-export interface FilterState {
-  staffName: string;
-  rating: string;
-  approvalStatus: string;
-  fromDate: string;
-  toDate: string;
+export interface BaseSearchParams {
   page: number;
   pageSize: number;
 }
 
-const defaultFilters: FilterState = {
-  staffName: "",
-  rating: "",
-  approvalStatus: "",
-  fromDate: "",
-  toDate: "",
+export type SearchParams = BaseSearchParams & Record<string, string | number>;
+
+const defaultBaseParams: BaseSearchParams = {
   page: 1,
-  pageSize: 2,
+  pageSize: 10,
 };
 
-export function useSearchParams() {
-  const [filters, setFilters] = useState<FilterState>(defaultFilters);
+export function useSearchParams(
+  initialParams: Record<string, string | number> = {},
+) {
+  const [filters, setFilters] = useState<SearchParams>({
+    ...defaultBaseParams,
+    ...initialParams,
+  });
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load filters from URL on mount
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const newFilters: FilterState = { ...defaultFilters };
+    const newFilters: SearchParams = { ...defaultBaseParams, ...initialParams };
 
-    Object.keys(defaultFilters).forEach((key) => {
-      const value = urlParams.get(key);
-      if (value !== null) {
-        if (key === "page" || key === "pageSize") {
-          (newFilters as unknown as Record<string, number>)[key] = parseInt(
-            value,
-            10,
-          );
-        } else {
-          (newFilters as unknown as Record<string, string>)[key] = value;
-        }
+    const page = urlParams.get("page");
+    const pageSize = urlParams.get("pageSize");
+
+    if (page !== null) {
+      newFilters.page = parseInt(page, 10) || 1;
+    }
+    if (pageSize !== null) {
+      newFilters.pageSize = parseInt(pageSize, 10) || 10;
+    }
+
+    urlParams.forEach((value, key) => {
+      if (key !== "page" && key !== "pageSize") {
+        const numValue = parseInt(value, 10);
+        newFilters[key] = !isNaN(numValue) ? numValue : value;
       }
     });
 
     setFilters(newFilters);
-  }, []);
+  }, [initialParams]);
 
-  // Update URL when filters change
-  const updateURL = useCallback((newFilters: FilterState) => {
+  const updateURL = useCallback((newFilters: SearchParams) => {
     const url = new URL(window.location.href);
     Object.keys(newFilters).forEach((key) => {
-      const value = (newFilters as unknown as Record<string, string | number>)[
-        key
-      ];
+      const value = newFilters[key];
       if (value && value !== "") {
         url.searchParams.set(key, String(value));
       } else {
@@ -64,34 +60,41 @@ export function useSearchParams() {
   }, []);
 
   const updateFilter = useCallback(
-    (key: keyof FilterState, value: string | number) => {
-      const newFilters = { ...filters, [key]: value };
-      setFilters(newFilters);
-      updateURL(newFilters);
+    (key: string, value: string | number) => {
+      setFilters((prevFilters) => {
+        const newFilters = { ...prevFilters, [key]: value };
+        updateURL(newFilters);
+        return newFilters;
+      });
     },
-    [filters, updateURL],
+    [updateURL],
   );
 
   const updateFilters = useCallback(
-    (updates: Partial<FilterState>) => {
-      const newFilters = { ...filters, ...updates };
-      setFilters(newFilters);
-      updateURL(newFilters);
+    (updates: Record<string, string | number>) => {
+      setFilters((prevFilters) => {
+        const newFilters = { ...prevFilters, ...updates };
+        updateURL(newFilters);
+        return newFilters;
+      });
     },
-    [filters, updateURL],
+    [updateURL],
   );
 
   const resetFilters = useCallback(() => {
-    setFilters(defaultFilters);
-    updateURL(defaultFilters);
-  }, [updateURL]);
+    const resetFiltersData = { ...defaultBaseParams, ...initialParams };
+    setFilters(resetFiltersData);
+    updateURL(resetFiltersData);
+  }, [updateURL, initialParams]);
 
-  const getFilterValue = useCallback(
-    (key: keyof FilterState) => {
-      return filters[key];
-    },
-    [filters],
-  );
+  const getFilterValue = (key: string) => {
+    return filters[key];
+  };
+
+  const getSearchParams = () => {
+    const { _page, _pageSize, ...searchParams } = filters;
+    return searchParams;
+  };
 
   return {
     filters,
@@ -99,6 +102,7 @@ export function useSearchParams() {
     updateFilters,
     resetFilters,
     getFilterValue,
+    getSearchParams,
     isLoading,
     setIsLoading,
   };

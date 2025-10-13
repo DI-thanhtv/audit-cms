@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 interface TableCellProps {
   children: ReactNode;
   align?: "left" | "center" | "right";
+  width?: string;
   className?: string;
 }
 
 export default function TableCell({
   children,
   align = "left",
+  width,
   className = "",
 }: TableCellProps) {
   const alignClasses = {
@@ -24,6 +26,7 @@ export default function TableCell({
         ${alignClasses[align]}
         ${className}
       `}
+      style={{ width }}
     >
       {children}
     </td>
